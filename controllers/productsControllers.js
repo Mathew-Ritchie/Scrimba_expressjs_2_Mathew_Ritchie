@@ -19,16 +19,19 @@ export async function getProducts(req, res) {
   try {
     const db = await getDBConnection();
     let sql = "SELECT * FROM products";
-    const products = await db.all(sql);
+    let params = [];
+    const { genre, search } = req.query;
+    if (genre) {
+      sql += " WHERE genre = ?";
+      params.push(genre);
+    } else if (search) {
+      sql += " WHERE title LIKE ? OR artist LIKE ? OR genre LIKE ?";
+      const searchTerm = `%${search}%`;
+      params.push(searchTerm, searchTerm, searchTerm);
+    }
+    const products = await db.all(sql, params);
 
     res.json(products);
-
-    /*
-Challenge:
-1. Write logic in getProducts() so all products display on page load.
-	 
-   As we will need to modify it in the next challenge, store the SQL query in a let and pass it into the all() method.
-*/
   } catch (err) {
     res.status(500).json({ error: "Failed to fetch products", details: err.message });
   }
